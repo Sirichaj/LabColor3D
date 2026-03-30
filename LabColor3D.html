@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Color Space 3D - Dynamic Editor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .plot-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .controls-section {
+            background: rgba(255,255,255,0.15);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .controls-section h3 {
+            margin-top: 0;
+            color: #ffeb3b;
+            font-size: 1.5em;
+        }
+        
+        .add-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .form-group input,
+        .form-group select {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: 2px solid #4CAF50;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn-add {
+            background: #4CAF50;
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .btn-add:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        .export-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .export-btn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .export-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        .export-btn.pdf {
+            background: #f44336;
+        }
+        
+        .export-btn.pdf:hover {
+            background: #da190b;
+        }
+        
+        .export-btn.svg {
+            background: #ff9800;
+        }
+        
+        .export-btn.svg:hover {
+            background: #e68900;
+        }
+        
+        .paper-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .paper-card {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255,255,255,0.3);
+            position: relative;
+        }
+        
+        .paper-card h4 {
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: inline-block;
+        }
+        
+        .paper-values {
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .btn-delete {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-delete:hover {
+            background: #da190b;
+            transform: scale(1.1);
+        }
+        
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .color-picker-container input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        #plot3d {
+            width: 100%;
+            height: 700px;
+        }
+        
+        .instructions {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .instructions h3 {
+            margin-top: 0;
+            color: #ffeb3b;
+        }
+        
+        .preset-colors {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .preset-color {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .preset-color:hover {
+            border-color: white;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>ระบบสี Lab ของกระดาษแต่ละเกรด</h1>
+            <p>กราฟ 3 มิติแสดงตำแหน่งสีของกระดาษในระบบ CIE Lab Color Space (สามารถเพิ่ม/ลบเกรดได้)</p>
+        </div>
+        
+        <!-- ฟอร์มเพิ่มเกรดใหม่ -->
+        <div class="controls-section">
+            <h3>➕ เพิ่มเกรดกระดาษใหม่</h3>
+            <div class="add-form">
+                <div class="form-group">
+                    <label>ชื่อเกรด</label>
+                    <input type="text" id="paperName" placeholder="เช่น Art Card">
+                </div>
+                
+                <div class="form-group">
+                    <label>ค่า L* (0-100)</label>
+                    <input type="number" id="paperL" min="0" max="100" step="0.1" placeholder="92.0">
+                </div>
+                
+                <div class="form-group">
+                    <label>ค่า a* (-128 ถึง 127)</label>
+                    <input type="number" id="paperA" min="-128" max="127" step="0.1" placeholder="2.5">
+                </div>
+                
+                <div class="form-group">
+                    <label>ค่า b* (-128 ถึง 127)</label>
+                    <input type="number" id="paperB" min="-128" max="127" step="0.1" placeholder="-9.0">
+                </div>
+                
+                <div class="form-group">
+                    <label>สีจุดในกราฟ</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="paperColor" value="#00bcd4">
+                    </div>
+                </div>
+                
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button class="btn btn-add" onclick="addPaper()">เพิ่มเกรดใหม่</button>
+                </div>
+            </div>
+            
+            <div class="preset-colors">
+                <div class="preset-color" style="background: #ff6b6b;" onclick="selectColor('#ff6b6b')" title="แดง"></div>
+                <div class="preset-color" style="background: #4ecdc4;" onclick="selectColor('#4ecdc4')" title="เขียวอมฟ้า"></div>
+                <div class="preset-color" style="background: #45b7d1;" onclick="selectColor('#45b7d1')" title="ฟ้า"></div>
+                <div class="preset-color" style="background: #f9ca24;" onclick="selectColor('#f9ca24')" title="เหลือง"></div>
+                <div class="preset-color" style="background: #6c5ce7;" onclick="selectColor('#6c5ce7')" title="ม่วง"></div>
+                <div class="preset-color" style="background: #e67e22;" onclick="selectColor('#e67e22')" title="ส้ม"></div>
+                <div class="preset-color" style="background: #e74c3c;" onclick="selectColor('#e74c3c')" title="แดงเข้ม"></div>
+                <div class="preset-color" style="background: #27ae60;" onclick="selectColor('#27ae60')" title="เขียว"></div>
+                <div class="preset-color" style="background: #8e44ad;" onclick="selectColor('#8e44ad')" title="ม่วงเข้ม"></div>
+                <div class="preset-color" style="background: #16a085;" onclick="selectColor('#16a085')" title="เขียวทะเล"></div>
+            </div>
+        </div>
+        
+        <div class="plot-container">
+            <div id="plot3d"></div>
+            
+            <div class="export-controls">
+                <button class="btn export-btn" onclick="exportPNG()">📱 ส่งออกเป็น PNG</button>
+                <button class="btn export-btn pdf" onclick="exportPDF()">📄 ส่งออกเป็น PDF</button>
+                <button class="btn export-btn svg" onclick="exportSVG()">🎨 ส่งออกเป็น SVG</button>
+            </div>
+        </div>
+        
+        <!-- รายการเกรดที่มีอยู่ -->
+        <div class="controls-section">
+            <h3>📋 รายการเกรดกระดาษ</h3>
+            <div class="paper-list" id="paperList"></div>
+        </div>
+        
+        <div class="instructions">
+            <h3>🎯 คำแนะนำการใช้งาน</h3>
+            <p><strong>เพิ่มเกรดใหม่:</strong> กรอกข้อมูล L*, a*, b* ของกระดาษเกรดใหม่และเลือกสีที่ต้องการแสดงในกราฟ</p>
+            <p><strong>ลบเกรด:</strong> คลิกปุ่ม ✕ ที่มุมบนขวาของการ์ดเกรดที่ต้องการลบ</p>
+            <p><strong>หมุนกราฟ:</strong> คลิกและลากเมาส์บนกราฟเพื่อหมุนและดูจากมุมต่างๆ</p>
+            <p><strong>ซูม:</strong> ใช้ scroll wheel หรือปุ่ม zoom ในกราฟ</p>
+            <p><strong>ส่งออกไฟล์:</strong> เลือกรูปแบบไฟล์ที่ต้องการ (PNG, PDF, หรือ SVG)</p>
+        </div>
+    </div>
+
+    <script>
+        // ข้อมูลเริ่มต้น
+        let paperData = [
+            {
+                name: 'OSP (Pro New)',
+                L: 92,
+                a: 2.9,
+                b: -9.9,
+                color: '#ff6b6b'
+            },
+            {
+                name: 'OSP (BM Plus)',
+                L: 90.9,
+                a: 2.4,
+                b: -8.29,
+                color: '#4ecdc4'
+            },
+            {
+                name: 'GPP',
+                L: 90,
+                a: 3.44,
+                b: -10.5,
+                color: '#45b7d1'
+            },
+            {
+                name: 'WCP',
+                L: 94.4,
+                a: 2.52,
+                b: -5.9,
+                color: '#f9ca24'
+            },
+            {
+                name: 'GOP (100% Eco)',
+                L: 92.8,
+                a: -1.74,
+                b: 3.8,
+                color: '#6c5ce7'
+            }
+        ];
+
+        // ฟังก์ชันเลือกสีจาก preset
+        function selectColor(color) {
+            document.getElementById('paperColor').value = color;
+        }
+
+        // ฟังก์ชันเพิ่มเกรดใหม่
+        function addPaper() {
+            const name = document.getElementById('paperName').value.trim();
+            const L = parseFloat(document.getElementById('paperL').value);
+            const a = parseFloat(document.getElementById('paperA').value);
+            const b = parseFloat(document.getElementById('paperB').value);
+            const color = document.getElementById('paperColor').value;
+
+            // ตรวจสอบข้อมูล
+            if (!name) {
+                alert('กรุณากรอกชื่อเกรด');
+                return;
+            }
+
+            if (isNaN(L) || isNaN(a) || isNaN(b)) {
+                alert('กรุณากรอกค่า L*, a*, b* ให้ครบถ้วน');
+                return;
+            }
+
+            if (L < 0 || L > 100) {
+                alert('ค่า L* ต้องอยู่ระหว่าง 0-100');
+                return;
+            }
+
+            if (a < -128 || a > 127 || b < -128 || b > 127) {
+                alert('ค่า a* และ b* ต้องอยู่ระหว่าง -128 ถึง 127');
+                return;
+            }
+
+            // เพิ่มข้อมูลใหม่
+            paperData.push({
+                name: name,
+                L: L,
+                a: a,
+                b: b,
+                color: color
+            });
+
+            // อัพเดทกราฟและรายการ
+            updatePlot();
+            updatePaperList();
+
+            // ล้างฟอร์ม
+            document.getElementById('paperName').value = '';
+            document.getElementById('paperL').value = '';
+            document.getElementById('paperA').value = '';
+            document.getElementById('paperB').value = '';
+        }
+
+        // ฟังก์ชันลบเกรด
+        function deletePaper(index) {
+            if (confirm(`ต้องการลบเกรด "${paperData[index].name}" หรือไม่?`)) {
+                paperData.splice(index, 1);
+                updatePlot();
+                updatePaperList();
+            }
+        }
+
+        // ฟังก์ชันอัพเดทรายการเกรด
+        function updatePaperList() {
+            const listContainer = document.getElementById('paperList');
+            listContainer.innerHTML = '';
+
+            paperData.forEach((paper, index) => {
+                const card = document.createElement('div');
+                card.className = 'paper-card';
+                card.innerHTML = `
+                    <button class="btn-delete" onclick="deletePaper(${index})">✕</button>
+                    <h4>
+                        <span class="color-dot" style="background-color: ${paper.color};"></span>
+                        ${paper.name}
+                    </h4>
+                    <div class="paper-values">
+                        <strong>L*:</strong> ${paper.L.toFixed(2)}<br>
+                        <strong>a*:</strong> ${paper.a.toFixed(2)}<br>
+                        <strong>b*:</strong> ${paper.b.toFixed(2)}
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        // สร้างกราฟ 3D
+        function updatePlot() {
+            const trace = {
+                x: paperData.map(d => d.a),
+                y: paperData.map(d => d.b),
+                z: paperData.map(d => d.L),
+                mode: 'markers+text',
+                type: 'scatter3d',
+                text: paperData.map(d => d.name),
+                textposition: 'top center',
+                textfont: {
+                    size: 12,
+                    color: '#333',
+                    family: 'Arial, sans-serif'
+                },
+                marker: {
+                    size: 12,
+                    color: paperData.map(d => d.color),
+                    opacity: 0.8,
+                    line: {
+                        color: '#333',
+                        width: 2
+                    }
+                },
+                hovertemplate: 
+                    '<b>%{text}</b><br>' +
+                    'L*: %{z:.2f}<br>' +
+                    'a*: %{x:.2f}<br>' +
+                    'b*: %{y:.2f}<br>' +
+                    '<extra></extra>'
+            };
+
+            // คำนวณ range แบบอัตโนมัติ
+            const aValues = paperData.map(d => d.a);
+            const bValues = paperData.map(d => d.b);
+            const lValues = paperData.map(d => d.L);
+
+            const aMin = Math.min(...aValues) - 2;
+            const aMax = Math.max(...aValues) + 2;
+            const bMin = Math.min(...bValues) - 2;
+            const bMax = Math.max(...bValues) + 2;
+            const lMin = Math.max(0, Math.min(...lValues) - 2);
+            const lMax = Math.min(100, Math.max(...lValues) + 2);
+
+            const layout = {
+                title: {
+                    text: 'ตำแหน่งสีของกระดาษแต่ละเกรดในระบบ CIE Lab',
+                    font: {
+                        size: 20,
+                        color: '#333',
+                        family: 'Arial, sans-serif'
+                    }
+                },
+                scene: {
+                    xaxis: {
+                        title: {
+                            text: 'a* (Green ← → Red)',
+                            font: { size: 14, color: '#d32f2f' }
+                        },
+                        range: [aMin, aMax],
+                        tickfont: { size: 12 },
+                        gridcolor: '#e0e0e0',
+                        backgroundcolor: '#fafafa'
+                    },
+                    yaxis: {
+                        title: {
+                            text: 'b* (Blue ← → Yellow)',
+                            font: { size: 14, color: '#1976d2' }
+                        },
+                        range: [bMin, bMax],
+                        tickfont: { size: 12 },
+                        gridcolor: '#e0e0e0',
+                        backgroundcolor: '#fafafa'
+                    },
+                    zaxis: {
+                        title: {
+                            text: 'L* (Lightness)',
+                            font: { size: 14, color: '#388e3c' }
+                        },
+                        range: [lMin, lMax],
+                        tickfont: { size: 12 },
+                        gridcolor: '#e0e0e0',
+                        backgroundcolor: '#fafafa'
+                    },
+                    bgcolor: '#ffffff',
+                    camera: {
+                        eye: { x: 1.5, y: 1.5, z: 1.5 }
+                    },
+                    aspectmode: 'cube'
+                },
+                paper_bgcolor: '#ffffff',
+                plot_bgcolor: '#ffffff',
+                font: {
+                    family: 'Arial, sans-serif',
+                    size: 12,
+                    color: '#333'
+                },
+                margin: { l: 0, r: 0, b: 50, t: 80 },
+                width: null,
+                height: 700
+            };
+
+            const config = {
+                displayModeBar: true,
+                displaylogo: false,
+                modeBarButtonsToRemove: ['pan2d', 'lasso2d', 'select2d'],
+                toImageButtonOptions: {
+                    format: 'png',
+                    filename: 'lab_color_space_3d',
+                    height: 800,
+                    width: 1200,
+                    scale: 2
+                },
+                responsive: true
+            };
+
+            Plotly.newPlot('plot3d', [trace], layout, config);
+        }
+
+        // ฟังก์ชันส่งออกไฟล์
+        function exportPNG() {
+            Plotly.toImage('plot3d', {
+                format: 'png',
+                width: 1400,
+                height: 900,
+                scale: 2
+            }).then(function(dataurl) {
+                const link = document.createElement('a');
+                link.download = 'lab_color_space_3d.png';
+                link.href = dataurl;
+                link.click();
+            });
+        }
+
+        function exportPDF() {
+            Plotly.downloadImage('plot3d', {
+                format: 'pdf',
+                width: 1400,
+                height: 900,
+                filename: 'lab_color_space_3d'
+            });
+        }
+
+        function exportSVG() {
+            Plotly.downloadImage('plot3d', {
+                format: 'svg',
+                width: 1400,
+                height: 900,
+                filename: 'lab_color_space_3d'
+            });
+        }
+
+        // เริ่มต้นกราฟและรายการเมื่อหน้าเว็บโหลดเสร็จ
+        window.addEventListener('load', function() {
+            updatePlot();
+            updatePaperList();
+        });
+
+        // ปรับขนาดกราฟเมื่อหน้าต่างเปลี่ยนขนาด
+        window.addEventListener('resize', function() {
+            Plotly.Plots.resize('plot3d');
+        });
+
+        // รองรับการกด Enter ในฟอร์ม
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                addPaper();
+            }
+        });
+    </script>
+</body>
+</html>
